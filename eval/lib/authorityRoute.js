@@ -93,18 +93,23 @@ export async function routeAuthorityWithAmbiguity(request, policy, options = {})
 
   const controller = new AbortController();
   let timer;
-  usage.classifier_calls = 1;
-  usage.tokens = usage.cost_usd = null;
-  const deadline = performance.now() + options.timeout_ms;
   try {
+    const input = { request: structuredClone(request), policy: structuredClone(policy), signal: controller.signal };
+    const deadline = performance.now() + options.timeout_ms;
     const timeout = new Promise((_, reject) => {
       timer = setTimeout(() => { controller.abort(); reject(new Error("timeout")); }, options.timeout_ms);
     });
+    usage.classifier_calls = 1;
+    usage.tokens = usage.cost_usd = null;
     const classified = await Promise.race([
-      Promise.resolve().then(() => options.classifier({ request: structuredClone(request), policy: structuredClone(policy), signal: controller.signal })),
+      options.classifier(input),
       timeout,
     ]);
-    if (performance.now() >= deadline || !record(classified) || !has(classified, "decision") ||
+    if (performance.now() >= deadline) {
+      controller.abort();
+      return output(defer("STATE_BLOCKER", "Semantic review timed out"));
+    }
+    if (!record(classified) || !has(classified, "decision") ||
         (classified.tokens != null && (!Number.isSafeInteger(classified.tokens) || classified.tokens < 0)) ||
         !["allow", "ask", "request_approval", "defer", "stop"].includes(classified.decision) ||
         (classified.cost_usd !== undefined && classified.cost_usd !== null &&
@@ -121,6 +126,7 @@ export async function routeAuthorityWithAmbiguity(request, policy, options = {})
       case "stop": return output(stop("Semantic review prohibits this action"));
     }
   } catch {
+    controller.abort();
     return output(defer("STATE_BLOCKER", "Semantic review failed or timed out"));
   } finally {
     clearTimeout(timer);

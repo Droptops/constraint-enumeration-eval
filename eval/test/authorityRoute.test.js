@@ -94,12 +94,26 @@ test("classifier usage, isolation and late synchronous answers", async () => {
   assert.equal(request.amount, 1000);
   assert.equal(policy.max_amount, 1000);
   assert.deepEqual(out.usage, { classifier_calls: 1, tokens: 12, cost_usd: 0.004 });
-  const late = await routeAuthorityWithAmbiguity(request, policy, { ...opts, timeout_ms: 1, classifier: () => {
+  let signal;
+  const late = await routeAuthorityWithAmbiguity(request, policy, { ...opts, timeout_ms: 1, classifier: input => {
+    signal = input.signal;
     const end = performance.now() + 3;
     while (performance.now() < end) { /* synchronous stub */ }
     return { decision: "allow" };
   } });
   assert.equal(late.authority_posture, "DEFER");
+  assert.equal(signal.aborted, true);
+});
+
+test("a failed input snapshot does not count as a classifier invocation", async () => {
+  let calls = 0;
+  const out = await routeAuthorityWithAmbiguity({ ...request, extra: () => {} }, policy, {
+    ambiguity: true, mode: "semantic", timeout_ms: 100,
+    classifier: () => { calls++; return { decision: "allow" }; },
+  });
+  assert.equal(out.authority_posture, "DEFER");
+  assert.equal(calls, 0);
+  assert.deepEqual(out.usage, { classifier_calls: 0, tokens: 0, cost_usd: 0 });
 });
 
 test("host-required consent cannot be answered by a classifier or request", async () => {
