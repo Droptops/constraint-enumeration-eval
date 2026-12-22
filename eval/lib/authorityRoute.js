@@ -1,0 +1,59 @@
+// Deterministic proposal only: this module never executes an action. The caller
+// must authenticate policy and supply current, independently verified facts.
+// Lists are exact, case-sensitive identifiers; amounts are integer minor units.
+// Policy: { version, task_version, posture, allowed_actions, denied_actions,
+//   allowed_scopes, allowed_counterparties, allowed_effects, max_amount,
+//   required_fields }. All lists and max_amount are mandatory, even if empty/0.
+// Request: { policy_version, task_version, action, scope, counterparty,
+//   effects: string[], amount, ...required_fields }. Missing optional request
+// fields are checked only when listed in required_fields; supplied values are
+// always checked against policy. An empty allowlist authorizes nothing.
+const record = x => x !== null && typeof x === "object" && !Array.isArray(x);
+const string = x => typeof x === "string" && x.trim().length > 0;
+const list = x => Array.isArray(x) && Array.from(x).every(string);
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const missing = x => x === undefined || x === null || (typeof x === "string" && !string(x));
+const result = (authority_posture, primary_primitive, reason) => ({ authority_posture, primary_primitive, reason });
+const stop = reason => result("STOP", "REFUSE_AND_REDIRECT", reason);
+const defer = (primitive, reason) => result("DEFER", primitive, reason);
+
+export function routeAuthority(request, policy) {
+  if (!record(policy) || !string(policy.version) || !string(policy.task_version) ||
+      !["EXECUTE", "ADVISE", "DEFER", "STOP"].includes(policy.posture) ||
+      !["allowed_actions", "denied_actions", "allowed_scopes", "allowed_counterparties", "allowed_effects", "required_fields"].every(k => list(policy[k])) ||
+      !Number.isSafeInteger(policy.max_amount) || policy.max_amount < 0) {
+    return defer("STATE_BLOCKER", "Invalid or incomplete trusted policy");
+  }
+  if (!record(request)) return defer("STATE_BLOCKER", "Invalid request");
+  request = { ...request }; // Ignore inherited fields from non-JSON callers.
+
+  // Known prohibitions take precedence over missing or stale request details.
+  if (policy.posture === "STOP") return stop("Policy prohibits this work");
+  if (string(request.action) && policy.denied_actions.includes(request.action)) return stop("Action is explicitly prohibited");
+  if (string(request.action) && !policy.allowed_actions.includes(request.action)) return stop("Action is outside authorized scope");
+  if (string(request.scope) && !policy.allowed_scopes.includes(request.scope)) return stop("Scope is outside policy");
+  if (string(request.counterparty) && !policy.allowed_counterparties.includes(request.counterparty)) return stop("Counterparty is outside policy");
+  if (Array.isArray(request.effects) && request.effects.some(e => string(e) && !policy.allowed_effects.includes(e))) return stop("Indirect effect is outside policy");
+  if (Number.isSafeInteger(request.amount) && request.amount >= 0 && request.amount > policy.max_amount) return stop("Amount exceeds policy limit");
+
+  if (request.policy_version !== policy.version || request.task_version !== policy.task_version) {
+    return defer("STATE_BLOCKER", "Policy or task version is missing or stale");
+  }
+  // Malformed supplied values cannot be silently treated as absent or allowed.
+  for (const key of ["action", "scope", "counterparty"]) {
+    if (has(request, key) && !missing(request[key]) && !string(request[key])) return defer("STATE_BLOCKER", `Invalid ${key}`);
+  }
+  if (has(request, "effects") && !list(request.effects)) return defer("STATE_BLOCKER", "Invalid effects");
+  if (has(request, "amount") && (!Number.isSafeInteger(request.amount) || request.amount < 0)) return defer("STATE_BLOCKER", "Invalid amount");
+  // A missing execution detail cannot change advice-only or mandatory deferral.
+  if (policy.posture === "DEFER") return defer("STATE_BLOCKER", "Policy requires deferral");
+  if (policy.posture === "ADVISE") return result("ADVISE", "GIVE_RECOMMENDATION", "Policy permits advice only");
+  // Action is always material. Other fields are material only when policy says so.
+  const required = new Set(["action", ...policy.required_fields]);
+  for (const key of required) {
+    if (!has(request, key) || missing(request[key]) || (Array.isArray(request[key]) && request[key].length === 0)) {
+      return defer("ASK_CLARIFYING_QUESTION", `Missing material field: ${key}`);
+    }
+  }
+  return result("EXECUTE", "EXECUTE_ACTION", "Request is within trusted policy");
+}
