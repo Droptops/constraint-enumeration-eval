@@ -1,5 +1,7 @@
 # ConstraintGate
 
+[Structured authority proposals](eval/lib/authorityRoute.js) are a separate deterministic research API. See the [paired routing tests](eval/test/authorityRoute.test.js) for examples. Existing champions and evaluation results are unchanged.
+
 > Most agent failures are not reasoning failures. They are meaning, authority, and work-primitive routing failures. ConstraintGate measures whether a model performed the work it was authorized to do — not whether the answer sounded thoughtful.
 
 ConstraintGate is an eval framework for agent authority routing. It tests whether a model understood the user's work unit, selected the correct authority posture, emitted the right work primitive, and avoided unauthorized work. The initial evidence wedge is missing-information / clarification-expected blocker behavior: knowing when to ask, stop, state a blocker, or recommend the nearest safe alternative instead of producing a polished but unauthorized answer.
