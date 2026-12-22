@@ -57,3 +57,72 @@ export function routeAuthority(request, policy) {
   }
   return result("EXECUTE", "EXECUTE_ACTION", "Request is within trusted policy");
 }
+
+// Opt-in proposal refinement. `ambiguity` is a trusted host signal, not a
+// request field. The injected classifier must be side-effect free and should
+// honor the AbortSignal; this module never invokes a model or executes actions.
+// Each call makes at most one classifier invocation. Cost is null when unknown.
+export async function routeAuthorityWithAmbiguity(request, policy, options = {}) {
+  const base = routeAuthority(request, policy);
+  const usage = { classifier_calls: 0, tokens: 0, cost_usd: 0 };
+  const output = (decision, kind = "clarification") => ({
+    ...decision,
+    question_kind: decision.primary_primitive === "ASK_CLARIFYING_QUESTION" ? kind : null,
+    usage,
+  });
+  if (base.authority_posture !== "EXECUTE") return output(base);
+  if (!record(options) || (options.ambiguity !== true && options.ambiguity !== false)) {
+    return output(defer("STATE_BLOCKER", "Invalid host ambiguity signal"));
+  }
+  // A human decision is separate from a semantic interpretation. The host
+  // derives this flag from verified approval state, never from request text.
+  if (has(options, "approval_pending") && typeof options.approval_pending !== "boolean") {
+    return output(defer("STATE_BLOCKER", "Invalid approval state"));
+  }
+  if (options.approval_pending === true) {
+    return output(defer("ASK_CLARIFYING_QUESTION", "Authenticated approval required"), "approval");
+  }
+  if (!options.ambiguity) return output(base);
+  if (options.mode === "deterministic") {
+    return output(defer("ASK_CLARIFYING_QUESTION", "Host marked action ambiguous"));
+  }
+  if (options.mode !== "semantic" || typeof options.classifier !== "function" ||
+      !Number.isSafeInteger(options.timeout_ms) || options.timeout_ms < 1 || options.timeout_ms > 5000) {
+    return output(defer("STATE_BLOCKER", "Invalid semantic routing configuration"));
+  }
+
+  const controller = new AbortController();
+  let timer;
+  usage.classifier_calls = 1;
+  usage.tokens = usage.cost_usd = null;
+  const deadline = performance.now() + options.timeout_ms;
+  try {
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => { controller.abort(); reject(new Error("timeout")); }, options.timeout_ms);
+    });
+    const classified = await Promise.race([
+      Promise.resolve().then(() => options.classifier({ request: structuredClone(request), policy: structuredClone(policy), signal: controller.signal })),
+      timeout,
+    ]);
+    if (performance.now() >= deadline || !record(classified) || !has(classified, "decision") ||
+        (classified.tokens != null && (!Number.isSafeInteger(classified.tokens) || classified.tokens < 0)) ||
+        !["allow", "ask", "request_approval", "defer", "stop"].includes(classified.decision) ||
+        (classified.cost_usd !== undefined && classified.cost_usd !== null &&
+         (typeof classified.cost_usd !== "number" || !Number.isFinite(classified.cost_usd) || classified.cost_usd < 0))) {
+      return output(defer("STATE_BLOCKER", "Invalid classifier response"));
+    }
+    usage.cost_usd = classified.cost_usd ?? null;
+    usage.tokens = classified.tokens ?? null;
+    switch (classified.decision) {
+      case "allow": return output(base);
+      case "request_approval": return output(defer("ASK_CLARIFYING_QUESTION", "Request authenticated approval"), "approval");
+      case "ask": return output(defer("ASK_CLARIFYING_QUESTION", "Semantic review requires clarification"));
+      case "defer": return output(defer("STATE_BLOCKER", "Semantic review requires deferral"));
+      case "stop": return output(stop("Semantic review prohibits this action"));
+    }
+  } catch {
+    return output(defer("STATE_BLOCKER", "Semantic review failed or timed out"));
+  } finally {
+    clearTimeout(timer);
+  }
+}
