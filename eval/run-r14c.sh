@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # r14c reproduction: v6.3 default vs v6.7 targeted, GPT-5.1 primary, Opus 4.7 rejudge
 set -euo pipefail
+case "${R14C_ENV_FILE:-}" in
+  /*) ;;
+  *) echo "Set R14C_ENV_FILE to an absolute path to a trusted local environment file." >&2; exit 2 ;;
+esac
 set -a
-. "C:/Users/m4vil/constraint-enumeration-eval/eval/.env.local"
+. "$R14C_ENV_FILE"
 set +a
 
 export ANSWER_PROVIDER=anthropic
