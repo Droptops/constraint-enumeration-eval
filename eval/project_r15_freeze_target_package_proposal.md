@@ -2,6 +2,10 @@
 
 ## Status
 
+The counts, paths and missing files described below reflect the proposal at `964ab72`. They are historical context. Check the current launch checklist and CI before using any of these commands.
+
+The [original seed proposal](project_r15_seed_case_proposal.md) preserves the design discussion. The executable cases belong to PR #10. Use the launch checklist for authorization and the executable validator for format checks.
+
 - Document type: documentation-only freeze-target package proposal.
 - No API/model evals were run while preparing this document.
 - No API keys were added.

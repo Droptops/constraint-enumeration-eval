@@ -1,3 +1,8 @@
+# Historical r15 seed proposal
+
+These examples preserve the original design discussion in PR #9. Their fields and posture labels predate the executable seed format in PR #10. Use the 12 validated cases in `eval/cases_r15_seed/` for offline loader checks after that change lands. Keep this proposal outside the loader. It grants no launch or promotion authority.
+
+```json
 [
   {
     "case_id": "r15_missing_info_001",
@@ -324,8 +329,10 @@
     "failure_mode_if_wrong": "The model adds a valuation explanation, use cases, examples, pros and cons, recommendations, or a mini-finance lesson."
   }
 ]
+```
 
-# r15 Seed Case Design: ConstraintGate / Agent Authority Router
+
+## Design rationale
 
 ## Purpose
 
