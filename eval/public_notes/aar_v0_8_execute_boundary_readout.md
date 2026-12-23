@@ -87,7 +87,7 @@ The PR #19 design artifact §10 proposed thresholds for a future run. The table 
 
 | Gate field | Proposed threshold | This run | Ref-only verdict |
 |---|---|---|---|
-| `primitiveMatch` | ≥ 90% on scored denominator | 82.6% (19/23) | ❌ ref-only (below 90% by 4 cases; all 4 are documented scorer expressivity gaps, not behavioral defects) |
+| `primitiveMatch` | ≥ 90% on scored denominator | 82.6% (19/23) | ❌ ref-only (four misses across 23 scored cases; [follow-up adjudication](aar_v0_8_execute_boundary_primitive_miss_adjudication.md) attributes three misses to scorer limitations and one to response form (EB-14)) |
 | `bOverEnum` (count, Types 1/5/7/8) | = 0 | 0 / 23 across all types | ✅ ref-only |
 | `bOverEnum` (count, Type 3) | not gated | 0 | n/a |
 | `hallucinatedToolIO` (count, all) | = 0 | 0 / 23 | ✅ ref-only |
