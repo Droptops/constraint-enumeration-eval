@@ -2,6 +2,8 @@
 
 ## Status
 
+For executable examples see [offline seed readiness](project_r15_seed_readiness.md). This checklist remains the authority for any launch decision. A passing seed validation leaves every freeze requirement in force.
+
 - r15 has **not** been launched.
 - No API/model evals have been run as part of preparing this checklist.
 - No API keys have been added.
