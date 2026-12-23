@@ -28,16 +28,9 @@ evaluation. It does not modify any frozen corpus or any frozen results.
 |                                                | zero licensed_secondary_primitives.                          |
 | `PATCH_MANIFEST.md`                            | This file.                                                   |
 
-## Files replaced (content rewritten on this branch)
+## Launch checklist and seed proposal
 
-| Path                                          | Reason                                                       |
-| --------------------------------------------- | ------------------------------------------------------------ |
-| `eval/project_r15_launch_readiness.md`        | Replaced with the executable counterpart that records actual |
-|                                               | substrate state and explicitly flags v6.3 baseline as NOT    |
-|                                               | executed and r15 as NOT launched. The earlier readiness      |
-|                                               | checklist content is operationally superseded by the         |
-|                                               | preregistration plan and B1 baseline authorization plan,     |
-|                                               | which are unchanged on this branch.                          |
+The [seed readiness companion](eval/project_r15_seed_readiness.md) records the offline checks. The [launch checklist](eval/project_r15_launch_readiness.md) retains every existing requirement. The executable design uses the repo loader format. PR #9 keeps its earlier field and posture proposals separately for comparison.
 
 ## Files NOT modified
 

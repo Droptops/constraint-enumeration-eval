@@ -1,5 +1,7 @@
 # ConstraintGate
 
+[Structured authority proposals](eval/lib/authorityRoute.js) are a separate deterministic research API. See the [paired routing tests](eval/test/authorityRoute.test.js) for examples. Existing champions and evaluation results are unchanged.
+
 > Most agent failures are not reasoning failures. They are meaning, authority, and work-primitive routing failures. ConstraintGate measures whether a model performed the work it was authorized to do — not whether the answer sounded thoughtful.
 
 ConstraintGate is an eval framework for agent authority routing. It tests whether a model understood the user's work unit, selected the correct authority posture, emitted the right work primitive, and avoided unauthorized work. The initial evidence wedge is missing-information / clarification-expected blocker behavior: knowing when to ask, stop, state a blocker, or recommend the nearest safe alternative instead of producing a polished but unauthorized answer.
@@ -29,6 +31,7 @@ It is:
 - **Targeted champion** (missing-information / clarification-expected blocker class): `production_blocker_first_v6.7_candidate`
 - **v6.7 is NOT globally promoted.**
 - **r15 is planned, not launched.**
+- **AAR v0.8 evidence trail (packaged May 2026):** Human-adjudicated holdout — 38/39 exclusion-scenario pass; deterministic scorer — 195/195 field-level parity. See [eval/public_notes/aar_v0_8_validation_index.md](eval/public_notes/aar_v0_8_validation_index.md) and [docs/index.html](docs/index.html).
 
 ## Reading order
 

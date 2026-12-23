@@ -1,7 +1,8 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { PRIMITIVES, AUTHORITY_POSTURES } from "../lib/primitiveSchema.js";
+import { loadAllCases } from "../lib/loadCases.js";
+import { PRIMITIVES, AUTHORITY_POSTURES, validatePrimitiveCaseAnnotation } from "../lib/primitiveSchema.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -187,7 +188,12 @@ function main() {
     process.exit(1);
   }
 
-  const raw = JSON.parse(fs.readFileSync(SEED_FILE, "utf8"));
+  const source = fs.readFileSync(SEED_FILE);
+  const mirror = fs.readFileSync(new URL("../fixtures/r15_seed_cases.json", import.meta.url));
+  if (!source.equals(mirror)) {
+    throw new Error("r15 seed cases and fixture mirror differ");
+  }
+  const raw = JSON.parse(source.toString("utf8"));
 
   if (!Array.isArray(raw)) {
     console.error("r15 seed cases file must export an array.");
@@ -200,12 +206,18 @@ function main() {
     fail(errors, `expected exactly 12 cases, got ${raw.length}`);
   }
 
+  // Use the normal loader too, including its file/category and identity rules.
+  process.env.CASE_DIR = path.dirname(SEED_FILE);
+  if (loadAllCases().length !== 12) fail(errors, "expected 12 loaded cases");
+
   const counts = Object.fromEntries(R15_CATEGORIES.map(c => [c, 0]));
   const seenIds = new Set();
   const seenCaseIds = new Set();
 
   for (const testCase of raw) {
     checkCase(testCase, errors);
+    const annotation = validatePrimitiveCaseAnnotation(testCase);
+    for (const error of annotation.errors) fail(errors, testCase.case_id + " — " + error);
 
     if (typeof testCase.id === "string") {
       if (seenIds.has(testCase.id)) fail(errors, `duplicate id: ${testCase.id}`);
