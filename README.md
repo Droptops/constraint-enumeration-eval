@@ -1,6 +1,6 @@
 # ConstraintGate
 
-[Structured authority proposals](eval/lib/authorityRoute.js) are a separate deterministic research API. See the [paired routing tests](eval/test/authorityRoute.test.js) for examples. Existing champions and evaluation results are unchanged.
+[Structured authority proposals](eval/lib/authorityRoute.js) and [intent-aware requirement routing](eval/lib/intentAuthority.js) ([docs](docs/intent-authority.md)) are a separate deterministic research API. See the [paired routing tests](eval/test/authorityRoute.test.js) and [intent authority tests](eval/test/intentAuthority.test.js) for examples. Existing champions and evaluation results are unchanged.
 
 > Most agent failures are not reasoning failures. They are meaning, authority, and work-primitive routing failures. ConstraintGate measures whether a model performed the work it was authorized to do — not whether the answer sounded thoughtful.
 
